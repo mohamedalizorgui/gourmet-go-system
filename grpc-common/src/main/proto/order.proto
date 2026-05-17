@@ -1,0 +1,17 @@
+syntax = "proto3";
+option java_multiple_files = true;
+option java_package = "com.gourmet.order.grpc";
+package com.gourmet.order;
+
+service OrderService {
+  rpc UpdateStatus(UpdateStatusRequest) returns (UpdateStatusResponse); 
+}
+
+message UpdateStatusRequest { 
+    string orderId = 1; 
+    string status = 2; // e.g., "APPROVAL_PENDING", "APPROVED", "REJECTED"
+}
+
+message UpdateStatusResponse { 
+    bool acknowledged = 1; 
+}

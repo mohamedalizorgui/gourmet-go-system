@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  # Databases
+  order-db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: orderdb
+    ports:
+      - "5432:5432"
+
+  kitchen-db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: kitchendb
+    ports:
+      - "5433:5432"
+
+  accounting-db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: accountingdb
+    ports:
+      - "5434:5432"
+
+  orchestrator-db:
+    image: postgres:15-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: orchestratordb
+    ports:
+      - "5435:5432"
+
+  # Backend Services
+  order-service:
+    image: ${DOCKERHUB_USERNAME:-gourmetgo}/order-service:latest
+    build: ./order-service
+    restart: always
+    environment:
+      - DB_HOST=order-db
+    ports:
+      - "50051:50051"
+    depends_on:
+      - order-db
+
+  kitchen-service:
+    image: ${DOCKERHUB_USERNAME:-gourmetgo}/kitchen-service:latest
+    build: ./kitchen-service
+    restart: always
+    environment:
+      - DB_HOST=kitchen-db
+    ports:
+      - "50052:50052"
+    depends_on:
+      - kitchen-db
+
+  accounting-service:
+    image: ${DOCKERHUB_USERNAME:-gourmetgo}/accounting-service:latest
+    build: ./accounting-service
+    restart: always
+    environment:
+      - DB_HOST=accounting-db
+    ports:
+      - "50053:50053"
+    depends_on:
+      - accounting-db
+
+  order-orchestrator:
+    image: ${DOCKERHUB_USERNAME:-gourmetgo}/order-orchestrator:latest
+    build: ./order-orchestrator
+    restart: always
+    environment:
+      - DB_HOST=orchestrator-db
+      - ORDER_SERVICE_HOST=order-service
+      - KITCHEN_SERVICE_HOST=kitchen-service
+      - ACCOUNTING_SERVICE_HOST=accounting-service
+    ports:
+      - "8080:8080"
+    depends_on:
+      - orchestrator-db
+      - order-service
+      - kitchen-service
+      - accounting-service
+
+  # Frontend UI
+  frontend:
+    image: ${DOCKERHUB_USERNAME:-gourmetgo}/frontend:latest
+    build: ./frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - order-orchestrator
